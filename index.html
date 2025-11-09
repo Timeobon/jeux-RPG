@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life RPG - Gamifie ta Vie</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, 
+                rgba(173, 216, 230, 0.3) 0%, 
+                rgba(255, 192, 203, 0.3) 33%, 
+                rgba(255, 165, 0, 0.3) 66%, 
+                rgba(144, 238, 144, 0.3) 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .section-stats {
+            background: linear-gradient(135deg, #89CFF0 0%, #B0E0E6 100%);
+        }
+
+        .section-daily {
+            background: linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%);
+        }
+
+        .section-weekly {
+            background: linear-gradient(135deg, #FFB347 0%, #FFA07A 100%);
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+        }
+
+        .level-display {
+            background: rgba(255,255,255,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .level-number {
+            font-size: 48px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .xp-bar {
+            width: 100%;
+            height: 25px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+            position: relative;
+        }
+
+        .xp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.5s ease;
+        }
+
+        .xp-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            line-height: 25px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .stat-name {
+            font-weight: bold;
+            font-size: 18px;
+            color: #2c3e50;
+        }
+
+        .stat-level {
+            font-size: 16px;
+            color: #7f8c8d;
+        }
+
+        .quest-item {
+            background: rgba(255,255,255,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .quest-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-add {
+            background: #4CAF50;
+            color: white;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .btn-add:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-validate {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-validate:hover {
+            background: #0b7dda;
+        }
+
+        .btn-validate:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-delete {
+            background: #f44336;
+            color: white;
+            margin-left: 10px;
+        }
+
+        .btn-delete:hover {
+            background: #da190b;
+        }
+
+        .quest-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notif-success {
+            background: #4CAF50;
+        }
+
+        .notif-error {
+            background: #f44336;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .history-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+            transition: transform 0.3s;
+        }
+
+        .history-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            width: 90%;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .history-entry {
+            background: linear-gradient(135deg, #e0e7ff 0%, #f0f4ff 100%);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .history-date {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .history-details {
+            color: #333;
+            font-size: 14px;
+        }
+
+        .history-xp {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .history-xp.positive {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .history-xp.negative {
+            background: #f44336;
+            color: white;
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+
+        .stat-summary-card h3 {
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .stat-summary-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Section 1: Statistiques -->
+        <div class="section section-stats">
+            <h2>📊 Profil & Statistiques</h2>
+            
+            <div class="level-display">
+                <div>Niveau Global</div>
+                <div class="level-number" id="globalLevel">1</div>
+                <div class="xp-bar">
+                    <div class="xp-fill" id="globalXpFill"></div>
+                    <div class="xp-text" id="globalXpText">0 / 50 XP</div>
+                </div>
+            </div>
+
+            <div id="statsContainer"></div>
+        </div>
+
+        <!-- Section 2: Quêtes Quotidiennes -->
+        <div class="section section-daily">
+            <h2>📅 Quêtes Quotidiennes</h2>
+            
+            <input type="text" id="dailyQuestInput" placeholder="Nom de la quête quotidienne...">
+            <select id="dailyQuestStat">
+                <option value="force">Force</option>
+                <option value="endurance">Endurance</option>
+                <option value="intelligence">Intelligence</option>
+                <option value="culture">Culture</option>
+            </select>
+            <button class="btn-add" onclick="addDailyQuest()">➕ Ajouter Quête Quotidienne</button>
+
+            <div id="dailyQuestsContainer"></div>
+        </div>
+
+        <!-- Section 3: Quêtes Hebdomadaires -->
+        <div class="section section-weekly">
+            <h2>📆 Quêtes Hebdomadaires</h2>
+            
+            <input type="text" id="weeklyQuestInput" placeholder="Nom de la quête hebdomadaire...">
+            <select id="weeklyQuestStat">
+                <option value="force">Force</option>
+                <option value="endurance">Endurance</option>
+                <option value="intelligence">Intelligence</option>
+                <option value="culture">Culture</option>
+            </select>
+            <button class="btn-add" onclick="addWeeklyQuest()">➕ Ajouter Quête Hebdomadaire</button>
+
+            <div id="weeklyQuestsContainer"></div>
+        </div>
+    </div>
+
+    <button class="history-btn" onclick="toggleHistory()" title="Historique">📊</button>
+
+    <div class="modal" id="historyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📈 Historique & Statistiques</h2>
+                <button class="close-btn" onclick="toggleHistory()">✕ Fermer</button>
+            </div>
+
+            <div class="stats-summary">
+                <div class="stat-summary-card">
+                    <h3>Quêtes Complétées</h3>
+                    <div class="stat-summary-value" id="totalQuests">0</div>
+                </div>
+                <div class="stat-summary-card">
+                    <h3>XP Total Gagné</h3>
+                    <div class="stat-summary-value" id="totalXP">0</div>
+                </div>
+                <div class="stat-summary-card">
+                    <h3>Jours Actifs</h3>
+                    <div class="stat-summary-value" id="activeDays">0</div>
+                </div>
+                <div class="stat-summary-card">
+                    <h3>Série Actuelle</h3>
+                    <div class="stat-summary-value" id="currentStreak">0</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">📜 Historique des Actions</h3>
+            <div id="historyContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const stats = {
+            force: { level: 1, xp: 0, xpNeeded: 50 },
+            endurance: { level: 1, xp: 0, xpNeeded: 50 },
+            intelligence: { level: 1, xp: 0, xpNeeded: 50 },
+            culture: { level: 1, xp: 0, xpNeeded: 50 }
+        };
+
+        let globalLevel = 1;
+        let globalXp = 0;
+        let globalXpNeeded = 50;
+
+        let dailyQuests = [];
+        let weeklyQuests = [];
+
+        let history = [];
+        let totalXpGained = 0;
+        let totalQuestsCompleted = 0;
+        let activeDays = new Set();
+        let lastActiveDate = null;
+
+        function showNotification(message, type) {
+            const notif = document.createElement('div');
+            notif.className = `notification notif-${type}`;
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 3000);
+        }
+
+        function updateStats() {
+            const container = document.getElementById('statsContainer');
+            container.innerHTML = '';
+
+            Object.keys(stats).forEach(statName => {
+                const stat = stats[statName];
+                const percentage = (stat.xp / stat.xpNeeded) * 100;
+
+                container.innerHTML += `
+                    <div class="stat-item">
+                        <div class="stat-header">
+                            <span class="stat-name">${statName.charAt(0).toUpperCase() + statName.slice(1)}</span>
+                            <span class="stat-level">Niv. ${stat.level}</span>
+                        </div>
+                        <div class="xp-bar">
+                            <div class="xp-fill" style="width: ${percentage}%"></div>
+                            <div class="xp-text">${stat.xp} / ${stat.xpNeeded} XP</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function updateGlobalLevel() {
+            document.getElementById('globalLevel').textContent = globalLevel;
+            const percentage = (globalXp / globalXpNeeded) * 100;
+            document.getElementById('globalXpFill').style.width = percentage + '%';
+            document.getElementById('globalXpText').textContent = `${globalXp} / ${globalXpNeeded} XP`;
+        }
+
+        function addXpToStat(statName, amount) {
+            const stat = stats[statName];
+            stat.xp += amount;
+
+            // Enregistrer l'action dans l'historique
+            const action = {
+                date: new Date().toISOString(),
+                stat: statName,
+                xp: amount,
+                type: amount > 0 ? 'gain' : 'loss',
+                description: amount > 0 ? `Quête complétée` : `Quête manquée`
+            };
+            history.unshift(action);
+            
+            // Limiter l'historique à 100 entrées
+            if (history.length > 100) {
+                history = history.slice(0, 100);
+            }
+
+            // Mettre à jour les statistiques
+            if (amount > 0) {
+                totalXpGained += amount;
+                totalQuestsCompleted++;
+                const today = new Date().toDateString();
+                activeDays.add(today);
+                lastActiveDate = today;
+            }
+
+            while (stat.xp >= stat.xpNeeded) {
+                stat.xp -= stat.xpNeeded;
+                stat.level++;
+                stat.xpNeeded += 20;
+                
+                globalXp += 5;
+                
+                // Enregistrer le level up
+                history.unshift({
+                    date: new Date().toISOString(),
+                    stat: statName,
+                    xp: 0,
+                    type: 'levelup',
+                    description: `Niveau ${stat.level} atteint !`,
+                    level: stat.level
+                });
+                
+                showNotification(`🎉 ${statName.toUpperCase()} niveau ${stat.level} !`, 'success');
+                
+                while (globalXp >= globalXpNeeded) {
+                    globalXp -= globalXpNeeded;
+                    globalLevel++;
+                    
+                    // Enregistrer le level up global
+                    history.unshift({
+                        date: new Date().toISOString(),
+                        stat: 'global',
+                        xp: 0,
+                        type: 'global-levelup',
+                        description: `Niveau global ${globalLevel} !`,
+                        level: globalLevel
+                    });
+                    
+                    showNotification(`⭐ NIVEAU GLOBAL ${globalLevel} !`, 'success');
+                }
+            }
+
+            if (amount < 0 && stat.xp < 0) {
+                stat.xp = 0;
+            }
+
+            updateStats();
+            updateGlobalLevel();
+            saveGame();
+        }
+
+        function addDailyQuest() {
+            const input = document.getElementById('dailyQuestInput');
+            const statSelect = document.getElementById('dailyQuestStat');
+            
+            if (input.value.trim() === '') {
+                showNotification('Veuillez entrer un nom de quête', 'error');
+                return;
+            }
+
+            const quest = {
+                id: Date.now(),
+                name: input.value,
+                stat: statSelect.value,
+                completed: false,
+                lastValidated: null
+            };
+
+            dailyQuests.push(quest);
+            input.value = '';
+            updateDailyQuests();
+            saveGame();
+        }
+
+        function addWeeklyQuest() {
+            const input = document.getElementById('weeklyQuestInput');
+            const statSelect = document.getElementById('weeklyQuestStat');
+            
+            if (input.value.trim() === '') {
+                showNotification('Veuillez entrer un nom de quête', 'error');
+                return;
+            }
+
+            const quest = {
+                id: Date.now(),
+                name: input.value,
+                stat: statSelect.value,
+                completed: false,
+                lastValidated: null
+            };
+
+            weeklyQuests.push(quest);
+            input.value = '';
+            updateWeeklyQuests();
+            saveGame();
+        }
+
+        function validateDailyQuest(id) {
+            const quest = dailyQuests.find(q => q.id === id);
+            if (!quest) return;
+
+            const today = new Date().toDateString();
+            if (quest.lastValidated === today) {
+                showNotification('Déjà validé aujourd\'hui !', 'error');
+                return;
+            }
+
+            quest.completed = true;
+            quest.lastValidated = today;
+            addXpToStat(quest.stat, 5);
+            showNotification(`+5 XP en ${quest.stat.toUpperCase()} !`, 'success');
+            updateDailyQuests();
+            saveGame();
+        }
+
+        function validateWeeklyQuest(id) {
+            const quest = weeklyQuests.find(q => q.id === id);
+            if (!quest) return;
+
+            const now = new Date();
+            const weekStart = new Date(now.setDate(now.getDate() - now.getDay()));
+            const weekKey = weekStart.toDateString();
+
+            if (quest.lastValidated === weekKey) {
+                showNotification('Déjà validé cette semaine !', 'error');
+                return;
+            }
+
+            quest.completed = true;
+            quest.lastValidated = weekKey;
+            addXpToStat(quest.stat, 20);
+            showNotification(`+20 XP en ${quest.stat.toUpperCase()} !`, 'success');
+            updateWeeklyQuests();
+            saveGame();
+        }
+
+        function deleteDailyQuest(id) {
+            dailyQuests = dailyQuests.filter(q => q.id !== id);
+            updateDailyQuests();
+            saveGame();
+        }
+
+        function deleteWeeklyQuest(id) {
+            weeklyQuests = weeklyQuests.filter(q => q.id !== id);
+            updateWeeklyQuests();
+            saveGame();
+        }
+
+        function updateDailyQuests() {
+            const container = document.getElementById('dailyQuestsContainer');
+            container.innerHTML = '';
+
+            dailyQuests.forEach(quest => {
+                const today = new Date().toDateString();
+                const canValidate = quest.lastValidated !== today;
+
+                container.innerHTML += `
+                    <div class="quest-item">
+                        <div class="quest-header">
+                            <strong>${quest.name}</strong>
+                            <span style="color: #7f8c8d;">${quest.stat}</span>
+                        </div>
+                        <div class="quest-actions">
+                            <button class="btn-validate" onclick="validateDailyQuest(${quest.id})" ${!canValidate ? 'disabled' : ''}>
+                                ${canValidate ? '✅ Valider (+5 XP)' : '✓ Validé'}
+                            </button>
+                            <button class="btn-delete" onclick="deleteDailyQuest(${quest.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function updateWeeklyQuests() {
+            const container = document.getElementById('weeklyQuestsContainer');
+            container.innerHTML = '';
+
+            weeklyQuests.forEach(quest => {
+                const now = new Date();
+                const weekStart = new Date(now.setDate(now.getDate() - now.getDay()));
+                const weekKey = weekStart.toDateString();
+                const canValidate = quest.lastValidated !== weekKey;
+
+                container.innerHTML += `
+                    <div class="quest-item">
+                        <div class="quest-header">
+                            <strong>${quest.name}</strong>
+                            <span style="color: #7f8c8d;">${quest.stat}</span>
+                        </div>
+                        <div class="quest-actions">
+                            <button class="btn-validate" onclick="validateWeeklyQuest(${quest.id})" ${!canValidate ? 'disabled' : ''}>
+                                ${canValidate ? '✅ Valider (+20 XP)' : '✓ Validé'}
+                            </button>
+                            <button class="btn-delete" onclick="deleteWeeklyQuest(${quest.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function checkMissedQuests() {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toDateString();
+
+            dailyQuests.forEach(quest => {
+                if (quest.lastValidated !== yesterdayStr && quest.lastValidated !== new Date().toDateString()) {
+                    // La quête n'a pas été faite hier, on retire 5 XP
+                    if (quest.lastValidated !== null) {
+                        addXpToStat(quest.stat, -5);
+                    }
+                }
+            });
+        }
+
+        function saveGame() {
+            const gameData = {
+                stats,
+                globalLevel,
+                globalXp,
+                globalXpNeeded,
+                dailyQuests,
+                weeklyQuests,
+                history,
+                totalXpGained,
+                totalQuestsCompleted,
+                activeDays: Array.from(activeDays),
+                lastActiveDate
+            };
+            localStorage.setItem('lifeRPG', JSON.stringify(gameData));
+        }
+
+        function loadGame() {
+            const saved = localStorage.getItem('lifeRPG');
+            if (saved) {
+                const gameData = JSON.parse(saved);
+                Object.assign(stats, gameData.stats);
+                globalLevel = gameData.globalLevel;
+                globalXp = gameData.globalXp;
+                globalXpNeeded = gameData.globalXpNeeded;
+                dailyQuests = gameData.dailyQuests || [];
+                weeklyQuests = gameData.weeklyQuests || [];
+                history = gameData.history || [];
+                totalXpGained = gameData.totalXpGained || 0;
+                totalQuestsCompleted = gameData.totalQuestsCompleted || 0;
+                activeDays = new Set(gameData.activeDays || []);
+                lastActiveDate = gameData.lastActiveDate || null;
+            }
+        }
+
+        function toggleHistory() {
+            const modal = document.getElementById('historyModal');
+            modal.classList.toggle('active');
+            if (modal.classList.contains('active')) {
+                updateHistoryDisplay();
+            }
+        }
+
+        function updateHistoryDisplay() {
+            // Mettre à jour les statistiques résumées
+            document.getElementById('totalQuests').textContent = totalQuestsCompleted;
+            document.getElementById('totalXP').textContent = totalXpGained;
+            document.getElementById('activeDays').textContent = activeDays.size;
+            
+            // Calculer la série actuelle
+            const today = new Date().toDateString();
+            let streak = 0;
+            const sortedDays = Array.from(activeDays).sort((a, b) => new Date(b) - new Date(a));
+            
+            if (sortedDays[0] === today) {
+                streak = 1;
+                for (let i = 1; i < sortedDays.length; i++) {
+                    const prevDate = new Date(sortedDays[i - 1]);
+                    const currDate = new Date(sortedDays[i]);
+                    const dayDiff = Math.floor((prevDate - currDate) / (1000 * 60 * 60 * 24));
+                    
+                    if (dayDiff === 1) {
+                        streak++;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            document.getElementById('currentStreak').textContent = streak;
+
+            // Afficher l'historique
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '';
+
+            if (history.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">Aucune action enregistrée pour le moment</p>';
+                return;
+            }
+
+            history.forEach(entry => {
+                const date = new Date(entry.date);
+                const dateStr = date.toLocaleDateString('fr-FR', { 
+                    day: 'numeric', 
+                    month: 'long', 
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                let icon = '📝';
+                let xpDisplay = '';
+                
+                if (entry.type === 'levelup') {
+                    icon = '⬆️';
+                } else if (entry.type === 'global-levelup') {
+                    icon = '⭐';
+                } else if (entry.type === 'gain') {
+                    icon = '✅';
+                    xpDisplay = `<span class="history-xp positive">+${entry.xp} XP</span>`;
+                } else if (entry.type === 'loss') {
+                    icon = '❌';
+                    xpDisplay = `<span class="history-xp negative">${entry.xp} XP</span>`;
+                }
+
+                container.innerHTML += `
+                    <div class="history-entry">
+                        <div class="history-date">${icon} ${dateStr}</div>
+                        <div class="history-details">
+                            ${entry.stat !== 'global' ? `<strong>${entry.stat.toUpperCase()}</strong> - ` : ''}
+                            ${entry.description}
+                            ${xpDisplay}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Initialisation
+        loadGame();
+        updateStats();
+        updateGlobalLevel();
+        updateDailyQuests();
+        updateWeeklyQuests();
+        checkMissedQuests();
+    </script>
+</body>
+</html>
